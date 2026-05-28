@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>共读计划进度追踪</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .tab-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            transition: all 0.3s;
+        }
+        
+        .tab-btn.active {
+            background: white;
+            color: #667eea;
+            font-weight: bold;
+        }
+        
+        .tab-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        
+        .tab-btn.active:hover {
+            background: white;
+        }
+        
+        .tab-content {
+            display: none;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .plan-selector {
+            margin-bottom: 20px 0;
+            padding: 15px;
+            background: #f0f2ff;
+            border-radius: 10px;
+        }
+        
+        .plan-selector label {
+            font-weight: bold;
+            margin-right: 10px;
+            color: #333;
+        }
+        
+        .plan-selector select {
+            padding: 8px 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            min-width: 200px;
+        }
+        
+        form {
+            display: grid;
+            gap: 15px;
+            max-width: 500px;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        .form-group label {
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .form-group input, .form-group select {
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: #f0f2ff;
+            color: #667eea;
+        }
+        
+        .btn-secondary:hover {
+            background: #e0e4ff;
+        }
+        
+        .plans-list {
+            display: grid;
+            gap: 15px;
+            margin-top: 20px 0;
+        }
+        
+        .plan-card {
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .plan-card h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .plan-card p {
+            color: #666;
+            font-size: 14px;
+            margin: 5px 0;
+        }
+        
+        .board-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px 0;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        
+        .ideal-progress {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .ideal-progress h3 {
+            margin-bottom: 10px;
+        }
+        
+        .ideal-stats {
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .ideal-stat {
+            text-align: center;
+        }
+        
+        .ideal-stat-value {
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        .ideal-stat-label {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+        
+        .progress-list {
+            display: grid;
+            gap: 15px;
+        }
+        
+        .progress-item {
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 10px;
+            border-left: 4px solid #4caf50;
+            transition: all 0.3s;
+        }
+        
+        .progress-item.behind {
+            border-left-color: #f44336;
+            background: #fff5f5;
+        }
+        
+        .progress-item.behind .rank-1 {
+            border-left-color: #ffd700;
+            background: linear-gradient(90deg, #fff8e1 0%, #fff 100%);
+        }
+        
+        .progress-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px 0;
+        }
+        
+        .participant-name {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .participant-name .rank {
+            display: inline-block;
+            width: 28px;
+            height: 28px;
+            line-height: 28px;
+            text-align: center;
+            border-radius: 50%;
+            background: #e0e0e0;
+            margin-right: 10px;
+            font-size: 14px;
+        }
+        
+        .progress-item.rank-1 .rank {
+            background: #ffd700;
+            color: white;
+        }
+        
+        .progress-item.behind .participant-name {
+            color: #f44336;
+        }
+        
+        .page-info {
+            font-size: 16px;
+            color: #666;
+        }
+        
+        .progress-bar-container {
+            background: #e0e0e0;
+            height: 12px;
+            border-radius: 6px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #4caf50 0%, #8bc34a 100%);
+            border-radius: 6px;
+            transition: width 0.5s ease;
+        }
+        
+        .progress-item.behind .progress-bar {
+            background: linear-gradient(90deg, #f44336 0%, #ff7043 100%);
+        }
+        
+        .progress-percentage {
+            text-align: right;
+            font-weight: bold;
+            color: #666;
+        }
+        
+        .behind-badge {
+            background: #f44336;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+        
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px 0;
+            display: none;
+        }
+        
+        .success-message.show {
+            display: block;
+        }
+        
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        
+        @media (max-width: 768px) {
+            .row {
+                grid-template-columns: 1fr;
+            }
+            
+            .ideal-stats {
+                gap: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📚 共读计划进度追踪</h1>
+        
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="plans" onclick="switchTab('plans')">计划管理</button>
+            <button class="tab-btn" data-tab="join" onclick="switchTab('join')">加入计划</button>
+            <button class="tab-btn" data-tab="report" onclick="switchTab('report')">每日汇报</button>
+            <button class="tab-btn" data-tab="board" onclick="switchTab('board')">进度看板</button>
+        </div>
+
+        <div id="plans" class="tab-content active">
+            <h2 style="margin-bottom:20px;">创建共读计划</h2>
+            <form id="createPlanForm">
+                <div class="form-group">
+                    <label>书名</label>
+                    <input type="text" id="bookName" required placeholder="例如：《深入理解计算机系统》">
+                </div>
+                <div class="form-group">
+                    <label>总页数</label>
+                    <input type="number" id="totalPages" required min="1" placeholder="例如：800">
+                </div>
+                <div class="form-group">
+                    <label>开始日期</label>
+                    <input type="date" id="startDate" required>
+                </div>
+                <div class="form-group">
+                    <label>结束日期</label>
+                    <input type="date" id="endDate" required>
+                </div>
+                <button type="submit" class="btn-primary">创建计划</button>
+            </form>
+            
+            <div class="success-message" id="planSuccess">计划创建成功！</div>
+            
+            <h3 style="margin-top:30px 0 15px;">已有计划</h3>
+            <div class="plans-list" id="plansList"></div>
+        </div>
+
+        <div id="join" class="tab-content">
+            <h2 style="margin-bottom:20px;">加入计划</h2>
+            <div class="plan-selector">
+                <label>选择计划：</label>
+                <select id="joinPlanSelect"></select>
+            </div>
+            <form id="joinForm">
+                <div class="form-group">
+                    <label>你的昵称</label>
+                    <input type="text" id="participantName" required placeholder="请输入你的昵称">
+                </div>
+                <button type="submit" class="btn-primary">加入计划</button>
+            </form>
+            <div class="success-message" id="joinSuccess">加入成功！</div>
+        </div>
+
+        <div id="report" class="tab-content">
+            <h2 style="margin-bottom:20px;">每日进度汇报</h2>
+            <div class="plan-selector">
+                <label>选择计划：</label>
+                <select id="reportPlanSelect"></select>
+            </div>
+            <form id="reportForm">
+                <div class="form-group">
+                    <label>选择参与者</label>
+                    <select id="reportParticipantSelect" required>
+                        <option value="">请先选择计划</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>今日读到第几页</label>
+                    <input type="number" id="pageReached" required min="0" placeholder="例如：150">
+                </div>
+                <button type="submit" class="btn-primary">提交汇报</button>
+            </form>
+            <div class="success-message" id="reportSuccess">汇报提交成功！</div>
+            <div class="error-message" id="reportError" style="background:#f8d7da;color:#721c24;padding:15px;border-radius:8px;margin-bottom:20px;display:none;"></div>
+        </div>
+
+        <div id="board" class="tab-content">
+            <h2 style="margin-bottom:20px;">进度看板</h2>
+            <div class="plan-selector">
+                <label>选择计划：</label>
+                <select id="boardPlanSelect"></select>
+            </div>
+            
+            <div class="ideal-progress">
+                <h3>📊 理想进度线</h3>
+                <div class="ideal-stats">
+                    <div class="ideal-stat">
+                        <div class="ideal-stat-value" id="idealPage">0</div>
+                        <div class="ideal-stat-label">今日应读到</div>
+                    </div>
+                    <div class="ideal-stat">
+                        <div class="ideal-stat-value" id="idealPercent">0%</div>
+                        <div class="ideal-stat-label">理想进度</div>
+                    </div>
+                    <div class="ideal-stat">
+                        <div class="ideal-stat-value" id="daysPassed">0</div>
+                        <div class="ideal-stat-label">已过天数</div>
+                    </div>
+                    <div class="ideal-stat">
+                        <div class="ideal-stat-value" id="totalDays">0</div>
+                        <div class="ideal-stat-label">总天数</div>
+                    </div>
+                </div>
+            </div>
+            
+            <h3 style="margin:20px 0;">参与者进度排名</h3>
+            <div class="progress-list" id="progressList"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentPlanId = null;
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            document.querySelector('.tab-btn[data-tab="' + tabName + '"]').classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+            
+            if (tabName === 'board') {
+                loadBoard();
+            }
+        }
+
+        async function loadPlans() {
+            const response = await fetch('/api/plans');
+            const plans = await response.json() || [];
+            
+            const plansList = document.getElementById('plansList');
+            plansList.innerHTML = '';
+            
+            if (plans.length === 0) {
+                plansList.innerHTML = '<div class="no-data">暂无计划，请创建一个</div>';
+            } else {
+                plans.forEach(plan => {
+                    const card = document.createElement('div');
+                    card.className = 'plan-card';
+                    card.innerHTML = `
+                        <h3>${plan.bookName}</h3>
+                        <p>📖 总页数：${plan.totalPages} 页</p>
+                        <p>📅 时间：${plan.startDate} 至 ${plan.endDate}</p>
+                    `;
+                    plansList.appendChild(card);
+                });
+            }
+
+            const selects = ['joinPlanSelect', 'reportPlanSelect', 'boardPlanSelect'];
+            selects.forEach(selectId => {
+                const select = document.getElementById(selectId);
+                const currentValue = select.value;
+                select.innerHTML = '<option value="">请选择计划</option>';
+                plans.forEach(plan => {
+                    const option = document.createElement('option');
+                    option.value = plan.id;
+                    option.textContent = plan.bookName;
+                    select.appendChild(option);
+                });
+                if (currentValue) select.value = currentValue;
+            });
+        }
+
+        document.getElementById('createPlanForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const data = {
+                bookName: document.getElementById('bookName').value,
+                totalPages: parseInt(document.getElementById('totalPages').value),
+                startDate: document.getElementById('startDate').value,
+                endDate: document.getElementById('endDate').value
+            };
+            
+            await fetch('/api/plans', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            
+            document.getElementById('planSuccess').classList.add('show');
+            document.getElementById('createPlanForm').reset();
+            loadPlans();
+            setTimeout(() => document.getElementById('planSuccess').classList.remove('show'), 3000);
+        });
+
+        document.getElementById('joinForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const planId = document.getElementById('joinPlanSelect').value;
+            if (!planId) {
+                alert('请先选择计划');
+                return;
+            }
+            
+            const data = {
+                planId: parseInt(planId),
+                name: document.getElementById('participantName').value
+            };
+            
+            await fetch('/api/participants', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            
+            document.getElementById('joinSuccess').classList.add('show');
+            document.getElementById('joinForm').reset();
+            setTimeout(() => document.getElementById('joinSuccess').classList.remove('show'), 3000);
+        });
+
+        document.getElementById('reportPlanSelect').addEventListener('change', async (e) => {
+            const planId = e.target.value;
+            const select = document.getElementById('reportParticipantSelect');
+            select.innerHTML = '<option value="">请选择参与者</option>';
+            
+            if (planId) {
+                const response = await fetch(`/api/participants?planId=${planId}`);
+                const participants = await response.json();
+                participants.forEach(p => {
+                    const option = document.createElement('option');
+                    option.value = p.id;
+                    option.textContent = p.name;
+                    select.appendChild(option);
+                });
+            }
+        });
+
+        document.getElementById('reportForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const participantId = document.getElementById('reportParticipantSelect').value;
+            if (!participantId) {
+                alert('请先选择参与者');
+                return;
+            }
+            
+            const data = {
+                participantId: parseInt(participantId),
+                pageReached: parseInt(document.getElementById('pageReached').value)
+            };
+            
+            const response = await fetch('/api/progress', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            
+            if (response.ok) {
+                document.getElementById('reportError').style.display = 'none';
+                document.getElementById('reportSuccess').classList.add('show');
+                document.getElementById('reportForm').reset();
+                setTimeout(() => document.getElementById('reportSuccess').classList.remove('show'), 3000);
+            } else {
+                const errorText = await response.text();
+                document.getElementById('reportSuccess').classList.remove('show');
+                document.getElementById('reportError').textContent = errorText;
+                document.getElementById('reportError').style.display = 'block';
+            }
+        });
+
+        document.getElementById('boardPlanSelect').addEventListener('change', loadBoard);
+
+        async function loadBoard() {
+            const planId = document.getElementById('boardPlanSelect').value;
+            if (!planId) return;
+            
+            const response = await fetch(`/api/board?planId=${planId}`);
+            const data = await response.json();
+            
+            document.getElementById('idealPage').textContent = data.ideal.todayShouldBe + ' 页';
+            document.getElementById('idealPercent').textContent = data.ideal.percentage.toFixed(1) + '%';
+            document.getElementById('daysPassed').textContent = data.ideal.daysPassed;
+            document.getElementById('totalDays').textContent = data.ideal.totalDays;
+            
+            const progressList = document.getElementById('progressList');
+            progressList.innerHTML = '';
+            
+            if (data.progress.length === 0) {
+                progressList.innerHTML = '<div class="no-data">暂无参与者数据</div>';
+                return;
+            }
+            
+            data.progress.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'progress-item';
+                if (item.isBehind) div.classList.add('behind');
+                if (index === 0) div.classList.add('rank-1');
+                
+                const behindBadge = item.isBehind ? '<span class="behind-badge">落后</span>' : '';
+                
+                div.innerHTML = `
+                    <div class="progress-top">
+                        <span class="participant-name">
+                            <span class="rank">${index + 1}</span>
+                            ${item.name}
+                            ${behindBadge}
+                        </span>
+                        <span class="page-info">${item.currentPage} / ${data.plan.totalPages} 页</span>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar" style="width: ${Math.min(item.percentage, 100)}%"></div>
+                    </div>
+                    <div class="progress-percentage">${item.percentage.toFixed(1)}%</div>
+                `;
+                progressList.appendChild(div);
+            });
+        }
+
+        function init() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('startDate').value = today;
+            
+            const endDate = new Date();
+            endDate.setDate(endDate.getDate() + 30);
+            document.getElementById('endDate').value = endDate.toISOString().split('T')[0];
+            
+            loadPlans();
+        }
+
+        init();
+    </script>
+</body>
+</html>
